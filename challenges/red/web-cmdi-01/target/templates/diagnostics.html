@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Ops Diagnostics</title>
+    <style>
+      body { background: #0a0e14; color: #c9d1d9; font-family: monospace; padding: 2rem; }
+      input { background: #0f141c; color: #c9d1d9; border: 1px solid #1e2734; padding: 0.5rem; width: 300px; }
+      button { background: #39ff88; color: #0a0e14; border: none; padding: 0.5rem 1rem; font-weight: bold; }
+      pre { background: #0f141c; border: 1px solid #1e2734; padding: 1rem; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Ops Network Diagnostics</h1>
+    <p>Ping a host to check reachability.</p>
+    <form method="POST" action="/diagnostics">
+      <input type="text" name="host" placeholder="10.0.0.5" value="{{ host }}" />
+      <button type="submit">Ping</button>
+    </form>
+    {% if output is not none %}
+    <h3>Output</h3>
+    <pre>{{ output }}</pre>
+    {% endif %}
+  </body>
+</html>

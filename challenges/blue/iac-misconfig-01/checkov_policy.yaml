@@ -1,0 +1,24 @@
+# Source of truth for challenges.checkov_check_ids (seeded in backend/scripts/seed_db.py).
+# Verified against checkov==3.2.257 (backend/requirements.txt) by running
+# `checkov -f submission_template.tf` and confirming each ID below fails on
+# the starter file and passes once properly remediated.
+#
+# CKV_AWS_19 (S3 default encryption) was deliberately excluded even though it
+# looks relevant to the "encryption" narrative — this checkov version treats
+# S3's default SSE as compliant even with no explicit encryption block, so it
+# already passes on the unmodified starter file and can't be used as a
+# required fix.
+
+required_pass:
+  - id: CKV_AWS_21
+    resource: aws_s3_bucket.reports
+    description: S3 bucket versioning must be enabled (add aws_s3_bucket_versioning)
+  - id: CKV2_AWS_6
+    resource: aws_s3_bucket.reports
+    description: S3 bucket must have a public access block (add aws_s3_bucket_public_access_block, all four flags true)
+  - id: CKV_AWS_20
+    resource: aws_s3_bucket.reports
+    description: S3 bucket ACL must not allow public read (change acl from "public-read" to "private")
+  - id: CKV_AWS_24
+    resource: aws_security_group.app
+    description: Security group must not allow SSH (22) from 0.0.0.0/0 (narrow cidr_blocks)

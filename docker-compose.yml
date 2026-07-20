@@ -1,0 +1,80 @@
+name: vulnhat-labs
+
+services:
+  postgres:
+    container_name: vulnhat-labs-postgres
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vulnhat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-vulnhat_labs}
+    ports:
+      - "18432:5432"
+    volumes:
+      - vulnhat-labs-pgdata:/var/lib/postgresql/data
+    networks:
+      - vulnhat-labs-net-core
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vulnhat} -d ${POSTGRES_DB:-vulnhat_labs}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    container_name: vulnhat-labs-backend
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_URL: ${DB_URL:-postgresql+psycopg2://vulnhat:change-me@postgres:5432/vulnhat_labs}
+    ports:
+      - "18188:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - vulnhat-labs-tf-instances:/app/orchestrator/terraform/instances
+      - ./orchestrator/terraform/modules:/app/orchestrator/terraform/modules:ro
+      - ./orchestrator/terraform/instance_template:/app/orchestrator/terraform/instance_template:ro
+      - ./challenges:/app/challenges:ro
+    networks:
+      - vulnhat-labs-net-core
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    container_name: vulnhat-labs-frontend
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "18180:80"
+    extra_hosts:
+      # Lets nginx reach ttyd ports published on the host by Terraform-created
+      # lab containers (see nginx.conf /lab-proxy/<port>/ location).
+      - "host.docker.internal:host-gateway"
+    networks:
+      - vulnhat-labs-net-core
+    depends_on:
+      - backend
+
+  adminer:
+    container_name: vulnhat-labs-adminer
+    image: adminer:4
+    restart: unless-stopped
+    ports:
+      - "18081:8080"
+    networks:
+      - vulnhat-labs-net-core
+    profiles:
+      - dev-tools
+
+networks:
+  vulnhat-labs-net-core:
+    name: vulnhat-labs-net-core
+
+volumes:
+  vulnhat-labs-pgdata:
+    name: vulnhat-labs-pgdata
+  vulnhat-labs-tf-instances:
+    name: vulnhat-labs-tf-instances
